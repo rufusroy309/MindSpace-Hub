@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LogOut, Menu, X } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { AddResourceDialog } from "@/components/resources/add-resource-dialog";
+import { GlobalSearchBar } from "@/components/search/global-search-bar";
 import { CreateTopicDialog } from "@/components/topics/create-topic-dialog";
 import { TopicSidebarTree } from "@/components/topics/topic-sidebar";
 import { Button } from "@/components/ui/button";
@@ -151,25 +152,29 @@ export function AppShell({
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b px-4 md:hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <Link href="/" className="text-sm font-semibold tracking-tight">
-            Knowledge Hub
-          </Link>
-          <AddResourceDialog
-            parentOptions={flatOptions}
-            existingTags={existingTags}
-            defaultTopicId={defaultTopicId}
-            triggerLabel="Add"
-            triggerSize="sm"
-          />
+        <header className="flex flex-col gap-2 border-b px-4 py-2.5 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-2 md:hidden">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Open menu"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <Link href="/" className="text-sm font-semibold tracking-tight">
+              Knowledge Hub
+            </Link>
+            <AddResourceDialog
+              parentOptions={flatOptions}
+              existingTags={existingTags}
+              defaultTopicId={defaultTopicId}
+              triggerLabel="Add"
+              triggerSize="sm"
+            />
+          </div>
+
+          <GlobalSearchBar />
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8">

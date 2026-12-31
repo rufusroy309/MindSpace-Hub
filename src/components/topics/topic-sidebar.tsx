@@ -3,7 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, Home, Inbox } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Home,
+  Inbox,
+  Search,
+  Settings,
+} from "lucide-react";
 import { TopicIcon } from "@/components/topics/topic-icon";
 import type { TopicNode } from "@/lib/topics/types";
 import { cn } from "@/lib/utils";
@@ -91,6 +98,8 @@ export function TopicSidebarTree({
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isInbox = pathname === "/inbox";
+  const isSearch = pathname === "/search";
+  const isSettings = pathname === "/settings";
 
   return (
     <nav aria-label="Topics" className="space-y-1">
@@ -106,6 +115,20 @@ export function TopicSidebarTree({
       >
         <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Home</span>
+      </Link>
+
+      <Link
+        href="/search"
+        onClick={onNavigate}
+        className={cn(
+          "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          isSearch
+            ? "bg-accent font-medium text-accent-foreground"
+            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+        )}
+      >
+        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>Search</span>
       </Link>
 
       <Link
@@ -127,6 +150,20 @@ export function TopicSidebarTree({
             {inboxCount}
           </span>
         )}
+      </Link>
+
+      <Link
+        href="/settings"
+        onClick={onNavigate}
+        className={cn(
+          "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          isSettings
+            ? "bg-accent font-medium text-accent-foreground"
+            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+        )}
+      >
+        <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>Settings</span>
       </Link>
 
       <div className="pt-3">

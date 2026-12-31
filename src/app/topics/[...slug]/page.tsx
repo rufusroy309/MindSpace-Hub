@@ -8,6 +8,7 @@ import { TopicBreadcrumbs } from "@/components/topics/topic-breadcrumbs";
 import { TopicCard } from "@/components/topics/topic-card";
 import { TopicHeaderActions } from "@/components/topics/topic-header-actions";
 import { TopicIcon } from "@/components/topics/topic-icon";
+import { TopicResourceFilters } from "@/components/topics/topic-resource-filters";
 import {
   getAllTags,
   getInboxCount,
@@ -20,8 +21,10 @@ import { resolveTopicPath } from "@/lib/topics/utils";
 
 async function TopicPageContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string[] }>;
+  searchParams: Promise<{ type?: string; tag?: string }>;
 }) {
   if (!isSupabaseConfigured()) {
     redirect("/login");
@@ -36,7 +39,10 @@ async function TopicPageContent({
     redirect("/login");
   }
 
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const selectedType = query.type?.trim() || "all";
+  const selectedTagId = query.tag?.trim() || "all";
+
   const [{ records, tree, flatOptions }, tags, inboxCount] = await Promise.all([
     getTopicTreeData(),
     getAllTags(),
@@ -50,8 +56,22 @@ async function TopicPageContent({
 
   const { topic, breadcrumbs, children, siblings } = resolved;
   const siblingIndex = siblings.findIndex((s) => s.id === topic.id);
-  const resources = await getResourcesByTopic(topic.id);
+  const allResources = await getResourcesByTopic(topic.id);
+  const filteredResources = allResources.filter((resource) => {
+    if (selectedType !== "all" && resource.type !== selectedType) {
+      return false;
+    }
+    if (
+      selectedTagId !== "all" &&
+      !resource.tags.some((tag) => tag.id === selectedTagId)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
   const existingTags = tags.map((t) => t.name);
+  const hasFilters = selectedType !== "all" || selectedTagId !== "all";
 
   return (
     <AppShell
@@ -75,8 +95,8 @@ async function TopicPageContent({
               <p className="mt-1 text-sm text-muted-foreground">
                 {children.length}{" "}
                 {children.length === 1 ? "subtopic" : "subtopics"} ·{" "}
-                {resources.length}{" "}
-                {resources.length === 1 ? "resource" : "resources"}
+                {allResources.length}{" "}
+                {allResources.length === 1 ? "resource" : "resources"}
               </p>
             </div>
           </div>
@@ -128,14 +148,25 @@ async function TopicPageContent({
         )}
 
         <section aria-labelledby="resources-heading" className="space-y-4">
-          <h2
-            id="resources-heading"
-            className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
-          >
-            Resources
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="resources-heading"
+              className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            >
+              Resources
+            </h2>
 
-          {resources.length === 0 ? (
+            {allResources.length > 0 && (
+              <TopicResourceFilters
+                basePath={topic.path}
+                selectedType={selectedType}
+                selectedTagId={selectedTagId}
+                tags={tags}
+              />
+            )}
+          </div>
+
+          {allResources.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center">
               <p className="text-sm font-medium text-foreground">
                 No resources saved in {topic.name} yet
@@ -159,9 +190,13 @@ async function TopicPageContent({
                 />
               </div>
             </div>
+          ) : filteredResources.length === 0 && hasFilters ? (
+            <div className="rounded-xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+              No resources match the selected type or tag filter.
+            </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {resources.map((resource) => (
+              {filteredResources.map((resource) => (
                 <ResourceCard
                   key={resource.id}
                   resource={resource}
@@ -179,8 +214,10 @@ async function TopicPageContent({
 
 export default function TopicPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string[] }>;
+  searchParams: Promise<{ type?: string; tag?: string }>;
 }) {
   return (
     <Suspense
@@ -190,7 +227,7 @@ export default function TopicPage({
         </main>
       }
     >
-      <TopicPageContent params={params} />
+      <TopicPageContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
