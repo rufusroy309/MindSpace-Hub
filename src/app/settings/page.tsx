@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { TagsManager } from "@/components/settings/tags-manager";
 import { TrashManager } from "@/components/settings/trash-manager";
+import { ThemeSelector } from "@/components/theme-toggle";
 import {
   Card,
   CardContent,
@@ -58,6 +59,20 @@ async function SettingsContent() {
             Export backups, manage tags, and restore or empty items in Trash.
           </p>
         </header>
+
+        {/* Theme */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Appearance</CardTitle>
+            <CardDescription>
+              Follow your device theme automatically, or choose Light or Dark
+              mode.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeSelector />
+          </CardContent>
+        </Card>
 
         {/* Export (R14) */}
         <Card>

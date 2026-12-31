@@ -57,6 +57,7 @@ export function AddResourceDialog({
   triggerVariant = "default",
   triggerSize = "default",
   triggerClassName,
+  stacked = false,
 }: {
   parentOptions: FlatTopicOption[];
   existingTags: string[];
@@ -65,6 +66,7 @@ export function AddResourceDialog({
   triggerVariant?: "default" | "outline" | "secondary" | "ghost";
   triggerSize?: "default" | "sm" | "lg" | "icon";
   triggerClassName?: string;
+  stacked?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -336,7 +338,10 @@ export function AddResourceDialog({
           />
         }
       >
-        <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        <Plus
+          className={stacked ? "h-5 w-5" : "mr-1.5 h-4 w-4"}
+          aria-hidden="true"
+        />
         {triggerLabel}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

@@ -68,7 +68,7 @@ export function ResourceCard({
 
   return (
     <>
-      <article className="group flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors hover:border-foreground/25">
+      <article className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors hover:border-foreground/25">
         <Link
           href={`/resources/${resource.id}`}
           className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-muted/50"
@@ -160,11 +160,9 @@ export function ResourceCard({
             </DropdownMenu>
           </div>
 
-          {firstNoteLine && (
-            <p className="line-clamp-1 text-xs text-muted-foreground">
-              {firstNoteLine}
-            </p>
-          )}
+          <p className="line-clamp-1 min-h-4 text-xs text-muted-foreground">
+            {firstNoteLine ?? "\u00A0"}
+          </p>
 
           {resource.tags.length > 0 && (
             <div className="mt-auto flex flex-wrap gap-1 pt-1">
