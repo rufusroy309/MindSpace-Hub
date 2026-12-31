@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/app-shell";
+import { CreateTopicDialog } from "@/components/topics/create-topic-dialog";
+import { SeedStarterButton } from "@/components/topics/seed-starter-button";
+import { TopicCard } from "@/components/topics/topic-card";
 import {
   Card,
   CardContent,
@@ -8,11 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { signOut } from "@/app/login/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { getTopicTreeData } from "@/lib/topics/queries";
 
-async function DashboardContent() {
+async function HomeContent() {
   if (!isSupabaseConfigured()) {
     redirect("/login");
   }
@@ -26,66 +29,73 @@ async function DashboardContent() {
     redirect("/login");
   }
 
-  const { count: topicCount, error: topicsError } = await supabase
-    .from("topics")
-    .select("*", { count: "exact", head: true })
-    .is("deleted_at", null);
+  const { records, tree, flatOptions } = await getTopicTreeData();
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-12">
-      <header className="flex items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Personal Knowledge Hub
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Signed in as {user.email}
-          </p>
-        </div>
-        <form action={signOut}>
-          <Button type="submit" variant="outline">
-            Sign out
-          </Button>
-        </form>
-      </header>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Step 1: Foundation Ready</CardTitle>
-          <CardDescription>
-            Authentication and database connection check.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-muted-foreground">Supabase session</span>
-            <span className="font-medium text-emerald-700 dark:text-emerald-400">
-              Authenticated
-            </span>
+    <AppShell
+      userEmail={user.email ?? ""}
+      tree={tree}
+      flatOptions={flatOptions}
+    >
+      <div className="space-y-8">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Personal Library
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Browse your main topics or create a new one.
+            </p>
           </div>
+          <CreateTopicDialog
+            parentOptions={flatOptions}
+            triggerLabel="Create new"
+          />
+        </header>
 
-          <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <span className="text-muted-foreground">
-              Topics table (RLS check)
-            </span>
-            {topicsError ? (
-              <span className="font-medium text-destructive">
-                Error: {topicsError.message}
-              </span>
-            ) : (
-              <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                Connected ({topicCount ?? 0} topics)
-              </span>
-            )}
-          </div>
-
-          <p className="pt-1 text-muted-foreground">
-            Next up: Step 2 will add the reusable topic pages, sidebar, nested
-            subtopics, and breadcrumbs.
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+        {tree.length === 0 ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Start your library</CardTitle>
+              <CardDescription>
+                Seed the starter hierarchy (Learning, Innovation, Cooking,
+                Communication, with AI, 3D Design, ML, DL, LLM, and RAG) or
+                create your first topic manually.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center gap-3">
+              <SeedStarterButton />
+              <CreateTopicDialog
+                parentOptions={flatOptions}
+                triggerLabel="Create custom topic"
+                triggerVariant="outline"
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <section aria-labelledby="main-topics-heading" className="space-y-4">
+            <h2
+              id="main-topics-heading"
+              className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
+            >
+              Main topics
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {tree.map((topic, index) => (
+                <TopicCard
+                  key={topic.id}
+                  topic={topic}
+                  allTopics={records}
+                  parentOptions={flatOptions}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < tree.length - 1}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </AppShell>
   );
 }
 
@@ -94,11 +104,11 @@ export default function HomePage() {
     <Suspense
       fallback={
         <main className="flex min-h-screen items-center justify-center px-4 text-sm text-muted-foreground">
-          Checking session...
+          Loading library...
         </main>
       }
     >
-      <DashboardContent />
+      <HomeContent />
     </Suspense>
   );
 }
