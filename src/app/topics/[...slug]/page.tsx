@@ -1,13 +1,18 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { AddResourceDialog } from "@/components/resources/add-resource-dialog";
+import { ResourceCard } from "@/components/resources/resource-card";
 import { CreateTopicDialog } from "@/components/topics/create-topic-dialog";
 import { TopicBreadcrumbs } from "@/components/topics/topic-breadcrumbs";
 import { TopicCard } from "@/components/topics/topic-card";
 import { TopicHeaderActions } from "@/components/topics/topic-header-actions";
 import { TopicIcon } from "@/components/topics/topic-icon";
-import { Button } from "@/components/ui/button";
+import {
+  getAllTags,
+  getInboxCount,
+  getResourcesByTopic,
+} from "@/lib/resources/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { getTopicTreeData } from "@/lib/topics/queries";
@@ -32,7 +37,11 @@ async function TopicPageContent({
   }
 
   const { slug } = await params;
-  const { records, tree, flatOptions } = await getTopicTreeData();
+  const [{ records, tree, flatOptions }, tags, inboxCount] = await Promise.all([
+    getTopicTreeData(),
+    getAllTags(),
+    getInboxCount(),
+  ]);
   const resolved = resolveTopicPath(records, slug);
 
   if (!resolved) {
@@ -41,12 +50,17 @@ async function TopicPageContent({
 
   const { topic, breadcrumbs, children, siblings } = resolved;
   const siblingIndex = siblings.findIndex((s) => s.id === topic.id);
+  const resources = await getResourcesByTopic(topic.id);
+  const existingTags = tags.map((t) => t.name);
 
   return (
     <AppShell
       userEmail={user.email ?? ""}
       tree={tree}
       flatOptions={flatOptions}
+      existingTags={existingTags}
+      inboxCount={inboxCount}
+      defaultTopicId={topic.id}
     >
       <div className="space-y-8">
         <TopicBreadcrumbs breadcrumbs={breadcrumbs} />
@@ -59,14 +73,21 @@ async function TopicPageContent({
                 {topic.name}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {children.length === 0
-                  ? "No subtopics yet"
-                  : `${children.length} ${children.length === 1 ? "subtopic" : "subtopics"}`}
+                {children.length}{" "}
+                {children.length === 1 ? "subtopic" : "subtopics"} ·{" "}
+                {resources.length}{" "}
+                {resources.length === 1 ? "resource" : "resources"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <AddResourceDialog
+              parentOptions={flatOptions}
+              existingTags={existingTags}
+              defaultTopicId={topic.id}
+              triggerLabel="Add resource"
+            />
             <CreateTopicDialog
               parentOptions={flatOptions}
               defaultParentId={topic.id}
@@ -113,27 +134,43 @@ async function TopicPageContent({
           >
             Resources
           </h2>
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center">
-            <p className="text-sm font-medium text-foreground">
-              No resources saved in {topic.name} yet
-            </p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              Resource saving (YouTube, Instagram, Google Drive PDFs, uploads,
-              and notes) will be enabled in Step 3.
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              <Button disabled title="Coming in Step 3">
-                <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Add your first resource
-              </Button>
-              <CreateTopicDialog
-                parentOptions={flatOptions}
-                defaultParentId={topic.id}
-                triggerLabel="Create subtopic"
-                triggerVariant="outline"
-              />
+
+          {resources.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center">
+              <p className="text-sm font-medium text-foreground">
+                No resources saved in {topic.name} yet
+              </p>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Save a YouTube video, Instagram reel, Google Drive PDF, PDF
+                upload (up to 10 MB), article, or quick note.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <AddResourceDialog
+                  parentOptions={flatOptions}
+                  existingTags={existingTags}
+                  defaultTopicId={topic.id}
+                  triggerLabel="Add your first resource"
+                />
+                <CreateTopicDialog
+                  parentOptions={flatOptions}
+                  defaultParentId={topic.id}
+                  triggerLabel="Create subtopic"
+                  triggerVariant="outline"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {resources.map((resource) => (
+                <ResourceCard
+                  key={resource.id}
+                  resource={resource}
+                  parentOptions={flatOptions}
+                  existingTags={existingTags}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </AppShell>

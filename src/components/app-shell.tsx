@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { LogOut, Menu, X } from "lucide-react";
 import { signOut } from "@/app/login/actions";
+import { AddResourceDialog } from "@/components/resources/add-resource-dialog";
 import { CreateTopicDialog } from "@/components/topics/create-topic-dialog";
 import { TopicSidebarTree } from "@/components/topics/topic-sidebar";
 import { Button } from "@/components/ui/button";
@@ -14,11 +15,17 @@ export function AppShell({
   userEmail,
   tree,
   flatOptions,
+  existingTags = [],
+  inboxCount = 0,
+  defaultTopicId = null,
   children,
 }: {
   userEmail: string;
   tree: TopicNode[];
   flatOptions: FlatTopicOption[];
+  existingTags?: string[];
+  inboxCount?: number;
+  defaultTopicId?: string | null;
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -33,16 +40,24 @@ export function AppShell({
           </Link>
         </div>
 
-        <div className="px-3 pb-3">
+        <div className="space-y-2 px-3 pb-3">
+          <AddResourceDialog
+            parentOptions={flatOptions}
+            existingTags={existingTags}
+            defaultTopicId={defaultTopicId}
+            triggerLabel="Add resource"
+            triggerClassName="w-full justify-start"
+          />
           <CreateTopicDialog
             parentOptions={flatOptions}
-            triggerLabel="Create new"
+            triggerLabel="Create new topic"
+            triggerVariant="outline"
             triggerClassName="w-full justify-start"
           />
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 pb-4">
-          <TopicSidebarTree tree={tree} />
+          <TopicSidebarTree tree={tree} inboxCount={inboxCount} />
         </div>
 
         <Separator />
@@ -95,10 +110,18 @@ export function AppShell({
               </Button>
             </div>
 
-            <div className="p-3">
+            <div className="space-y-2 p-3">
+              <AddResourceDialog
+                parentOptions={flatOptions}
+                existingTags={existingTags}
+                defaultTopicId={defaultTopicId}
+                triggerLabel="Add resource"
+                triggerClassName="w-full justify-start"
+              />
               <CreateTopicDialog
                 parentOptions={flatOptions}
-                triggerLabel="Create new"
+                triggerLabel="Create new topic"
+                triggerVariant="outline"
                 triggerClassName="w-full justify-start"
               />
             </div>
@@ -106,6 +129,7 @@ export function AppShell({
             <div className="flex-1 overflow-y-auto px-3 pb-4">
               <TopicSidebarTree
                 tree={tree}
+                inboxCount={inboxCount}
                 onNavigate={() => setMobileOpen(false)}
               />
             </div>
@@ -139,9 +163,11 @@ export function AppShell({
           <Link href="/" className="text-sm font-semibold tracking-tight">
             Knowledge Hub
           </Link>
-          <CreateTopicDialog
+          <AddResourceDialog
             parentOptions={flatOptions}
-            triggerLabel="New"
+            existingTags={existingTags}
+            defaultTopicId={defaultTopicId}
+            triggerLabel="Add"
             triggerSize="sm"
           />
         </header>

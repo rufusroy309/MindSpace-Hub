@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, Home } from "lucide-react";
+import { ChevronDown, ChevronRight, Home, Inbox } from "lucide-react";
 import { TopicIcon } from "@/components/topics/topic-icon";
 import type { TopicNode } from "@/lib/topics/types";
 import { cn } from "@/lib/utils";
@@ -81,13 +81,16 @@ function SidebarNode({
 
 export function TopicSidebarTree({
   tree,
+  inboxCount = 0,
   onNavigate,
 }: {
   tree: TopicNode[];
+  inboxCount?: number;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isInbox = pathname === "/inbox";
 
   return (
     <nav aria-label="Topics" className="space-y-1">
@@ -103,6 +106,27 @@ export function TopicSidebarTree({
       >
         <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Home</span>
+      </Link>
+
+      <Link
+        href="/inbox"
+        onClick={onNavigate}
+        className={cn(
+          "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          isInbox
+            ? "bg-accent font-medium text-accent-foreground"
+            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+        )}
+      >
+        <span className="flex items-center gap-2">
+          <Inbox className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Inbox</span>
+        </span>
+        {inboxCount > 0 && (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+            {inboxCount}
+          </span>
+        )}
       </Link>
 
       <div className="pt-3">
